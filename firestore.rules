@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{db}/documents {
+  function authed(){return request.auth!=null;}
+  function adminDoc(){return /databases/$(db)/documents/admins/$(request.auth.token.email.lower());}
+  function isAdmin(){return authed()&&request.auth.token.email_verified==true&&exists(adminDoc());}
+  function isDev(){return isAdmin()&&get(adminDoc()).data.role=='developer';}
+
+  match /admins/{e}{allow read:if authed()&&request.auth.token.email.lower()==e;allow write:if false;}
+  match /products/{id}{
+   allow read:if true;
+   allow create,delete:if isDev();
+   // developers edit freely; signed-in customers may ONLY decrease stock (checkout)
+   allow update:if isDev()||(authed()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock'])&&request.resource.data.stock<resource.data.stock&&request.resource.data.stock>=0);
+  }
+  match /productPrivate/{id}{allow read,write:if isDev();}   // cost prices: Admin 1 only
+  match /orders/{id}{
+   allow create:if authed()&&request.resource.data.uid==request.auth.uid&&request.resource.data.status=='New';
+   allow read:if isAdmin()||(authed()&&resource.data.uid==request.auth.uid);
+   allow update:if isAdmin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']);
+   allow delete:if isDev();
+  }
+  match /stockLogs/{id}{allow read,create:if isDev();}
+ }
+}
