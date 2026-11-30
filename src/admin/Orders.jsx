@@ -15,7 +15,7 @@ export default function Orders(){
   <div className="card overflow-x-auto"><table className="w-full text-body-sm min-w-[760px]"><thead className="bg-surface-container-low text-left text-label-md text-secondary uppercase"><tr><th className="p-3">Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
    <tbody>{list.map(o=><tr key={o.id} className="border-t border-outline-variant/30">
     <td className="p-3"><button onClick={()=>setSel(o.id)} className="font-semibold text-primary">#{o.code}</button><div className="text-label-md text-secondary">{ago(o.createdAt)}</div></td>
-    <td><div className="font-medium">{o.customer?.name}</div><div className="text-label-md text-secondary">{o.customer?.phone}</div></td><td>{o.items.reduce((a,b)=>a+b.qty,0)} item(s)</td><td className="font-semibold">{rs(o.total)}</td><td>{o.payment}</td>
+    <td><div className="font-medium">{o.customer?.name}</div><div className="text-label-md text-secondary">{o.customer?.phone}</div><div className="text-label-md text-secondary line-clamp-2 max-w-[220px]">{o.customer?.address}</div></td><td className="max-w-[240px]"><div className="line-clamp-3">{o.items.map(i=>`${i.name} ×${i.qty}`).join(", ")}</div></td><td className="font-semibold">{rs(o.total)}</td><td>{o.payment}</td>
     <td><select className="inp !py-1.5 !w-36" value={o.status} onChange={e=>set(o,e.target.value)}>{STATUSES.map(s=><option key={s}>{s}</option>)}</select></td></tr>)}</tbody></table>
    {!list.length&&<p className="p-8 text-center text-secondary">No orders found.</p>}</div>
   {cur&&<Modal wide title={`Order #${cur.code}`} onClose={()=>setSel(null)}>

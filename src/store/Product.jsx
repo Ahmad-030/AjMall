@@ -1,5 +1,5 @@
 import {useState} from 'react';import {Link,useNavigate,useParams} from 'react-router-dom';
-import {useProducts} from '../lib/hooks';import {useCart} from '../lib/cart';import {I,rs,Stars,toast} from '../lib/ui';import {cld} from '../lib/cloudinary';import {WHATSAPP} from '../lib/defaults';import {Card,pct} from './Home';
+import {useProducts} from '../lib/hooks';import {useCart} from '../lib/cart';import {I,rs,Stars,toast} from '../lib/ui';import {cld} from '../lib/cloudinary';import {WHATSAPP} from '../lib/defaults';import {Card,pct} from './Home';import {slugOf} from '../lib/catalog';
 
 export default function Product(){
  const{id}=useParams(),products=useProducts(),p=products.find(x=>x.id===id),add=useCart(s=>s.add),nav=useNavigate(),[q,setQ]=useState(1),[k,setK]=useState(0);
@@ -7,7 +7,7 @@ export default function Product(){
  const imgs=p.images?.length?p.images:[p.image],d=pct(p),out=p.stock<=0,rel=products.filter(x=>x.category===p.category&&x.id!==p.id).slice(0,4);
  const msg=encodeURIComponent(`Assalam o Alaikum, I want to order: ${p.name} x${q} (${rs(p.price*q)})`);
  return(<main className="max-w-[1440px] mx-auto px-4 lg:px-12 py-6">
-  <div className="text-label-md text-secondary mb-4"><Link to="/">Home</Link> / <Link to="/#shop">{p.category}</Link> / {p.name}</div>
+  <div className="text-label-md text-secondary mb-4"><Link to="/">Home</Link> / <Link to="/products">Products</Link> / <Link to={`/category/${slugOf(p.category)}`}>{p.category}</Link> / {p.name}</div>
   <div className="grid lg:grid-cols-2 gap-10">
    <div className="flex gap-3"><div className="flex flex-col gap-2">{imgs.map((u,i)=><button key={i} onClick={()=>setK(i)} className={`w-16 h-16 rounded-lg overflow-hidden border-2 ${k===i?'border-primary':'border-transparent'}`}><img src={cld(u,150)} alt="" className="w-full h-full object-cover"/></button>)}</div>
     <div className="flex-1 card overflow-hidden relative">{d>0&&<span className="absolute top-3 left-3 bg-primary text-on-primary text-label-md px-3 py-1 rounded-full">{d}% OFF • SAVE {rs(p.oldPrice-p.price)}</span>}<img src={cld(imgs[k],1000)} alt={p.name} className="w-full aspect-square object-cover"/></div></div>

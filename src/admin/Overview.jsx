@@ -1,6 +1,6 @@
 import {useMemo,useState} from 'react';import {Link} from 'react-router-dom';
 import {ResponsiveContainer,AreaChart,Area,XAxis,YAxis,Tooltip,PieChart,Pie,Cell} from 'recharts';
-import {useOrders,useProducts,useCosts} from '../lib/hooks';import {db} from '../lib/db';import {I,rs,ago,Chip,toast} from '../lib/ui';
+import {useOrders,useProducts,useCosts} from '../lib/hooks';import {db} from '../lib/db';import {I,rs,toast} from '../lib/ui';import OrderCard from './OrderCard';
 
 const CROCK=['Fine Crockery','Cookware'],PIE=['#c8102e','#5b5f63','#c3c7cb','#e5bdbb','#921f2b'];
 const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
@@ -16,6 +16,7 @@ export default function Overview({mode}){
  const cats=useMemo(()=>{const c={};live.forEach(o=>o.items.forEach(i=>{c[i.category]=(c[i.category]||0)+i.price*i.qty}));return Object.entries(c).map(([name,value])=>({name,value})).sort((a,b)=>b.value-a.value)},[live]);
  const top=useMemo(()=>{const c={};live.forEach(o=>o.items.forEach(i=>{const x=c[i.id]||(c[i.id]={id:i.id,name:i.name,units:0,rev:0});x.units+=i.qty;x.rev+=i.price*i.qty}));return Object.values(c).sort((a,b)=>b.rev-a.rev).slice(0,5)},[live]);
  const act=(o,s)=>db.setStatus(o.id,s).then(()=>toast(`${o.code} → ${s}`)).catch(e=>toast(e.message));
+ const feed=[...fresh,...orders.filter(o=>o.status!=='New')].slice(0,6);
  return(<div className="p-4 md:p-8 space-y-6">
   <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg">{m?'Developer Console':'Welcome back, Shop Owner'}</h1><p className="text-body-md text-secondary">{m?'Catalog, stock and business analytics.':'Your orders and sales, live.'}</p></div>
    <div className="flex rounded-lg overflow-hidden border border-outline-variant">{[7,30,90].map(d=><button key={d} onClick={()=>setRange(d)} className={`px-4 py-2 text-label-lg ${range===d?'bg-primary text-on-primary':'bg-surface-container-lowest'}`}>{d} Days</button>)}</div></div>
@@ -33,10 +34,7 @@ export default function Overview({mode}){
    <div className="card p-5"><h3 className="font-headline-sm text-headline-sm">Category Distribution</h3>{cats.length?<><div className="h-48"><ResponsiveContainer><PieChart><Pie data={cats} dataKey="value" innerRadius={50} outerRadius={80}>{cats.map((c,i)=><Cell key={c.name} fill={PIE[i%PIE.length]}/>)}</Pie><Tooltip formatter={v=>rs(v)}/></PieChart></ResponsiveContainer></div>
     <div className="space-y-1 text-body-sm">{cats.map((c,i)=><div key={c.name} className="flex justify-between"><span><span className="inline-block w-2.5 h-2.5 rounded-sm mr-2" style={{background:PIE[i%PIE.length]}}/>{c.name}</span><span>{rs(c.value)}</span></div>)}</div></>:<p className="text-secondary mt-6">No sales in this period.</p>}</div></div>
   <div className="grid lg:grid-cols-2 gap-6">
-   <div className="card p-5"><h3 className="font-headline-sm text-headline-sm mb-3">Live Orders Feed</h3><div className="space-y-3">{orders.slice(0,5).map(o=>
-    <div key={o.id} className="bg-surface-container-low rounded-lg p-3 flex flex-wrap items-center gap-3"><div className="flex-1 min-w-[160px]"><div className="text-label-md text-secondary">#{o.code} • {o.payment} • {ago(o.createdAt)}</div><div className="font-title-md text-title-md">{o.customer?.name}</div><div className="text-body-sm text-secondary line-clamp-1">{o.customer?.address}</div></div>
-     <div className="text-right"><div className="font-title-md text-title-md">{rs(o.total)}</div><Chip s={o.status}/></div>
-     {o.status==='New'&&<div className="flex gap-2 w-full"><button onClick={()=>act(o,'Confirmed')} className="btn-p flex-1 !py-1.5">Confirm</button><button onClick={()=>act(o,'Cancelled')} className="btn-o flex-1 !py-1.5">Reject</button></div>}</div>)}
+   <div className="card p-5"><h3 className="font-headline-sm text-headline-sm mb-3">Live Orders Feed</h3><div className="space-y-3">{feed.map(o=><OrderCard key={o.id} o={o} onStatus={act}/>)}
     {!orders.length&&<p className="text-secondary">No orders yet.</p>}</div></div>
    <div className="card p-5"><h3 className="font-headline-sm text-headline-sm mb-3">{m?'Supplier Replenishment':'Low Stock'} <span className="text-label-md bg-primary-fixed text-primary px-2 py-0.5 rounded ml-2">{alerts.length} SKUs</span></h3><div className="space-y-3">{alerts.slice(0,4).map(p=>
     <div key={p.id} className="bg-surface-container-low rounded-lg p-3"><div className="flex justify-between gap-2"><div className="font-title-md text-title-md line-clamp-1">{p.name}</div><span className="text-label-md bg-primary text-on-primary px-2 rounded h-fit">{p.stock<=0?'Out':`Only ${p.stock}`}</span></div>
