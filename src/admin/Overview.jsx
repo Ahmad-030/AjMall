@@ -1,13 +1,13 @@
 import {useMemo,useState} from 'react';import {Link} from 'react-router-dom';
 import {ResponsiveContainer,AreaChart,Area,XAxis,YAxis,Tooltip,PieChart,Pie,Cell} from 'recharts';
-import {useOrders,useProducts,useCosts} from '../lib/hooks';import {db} from '../lib/db';import {I,rs,toast} from '../lib/ui';import OrderCard from './OrderCard';
+import {useOrders,useProducts,useCosts} from '../lib/hooks';import {db} from '../lib/db';import {I,rs,toast} from '../lib/ui';import {OrderRow,OrderDialog} from './OrderCard';
 
 const CROCK=['Fine Crockery','Cookware'],PIE=['#c8102e','#5b5f63','#c3c7cb','#e5bdbb','#921f2b'];
 const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0);
 const Kpi=({t,v,sub,icon,alert})=><div className={`card p-4 ${alert?'bg-primary-fixed/60 border-primary/30':''}`}><div className="flex justify-between text-label-md text-secondary uppercase"><span>{t}</span><I n={icon} c={alert?'text-primary':''}/></div><div className="font-headline-md text-headline-md mt-1">{v}</div><div className="text-label-md text-secondary">{sub}</div></div>;
 
 export default function Overview({mode}){
- const m=mode==='manage',orders=useOrders(),products=useProducts(),costs=useCosts(m),[range,setRange]=useState(30);
+ const m=mode==='manage',orders=useOrders(),products=useProducts(),costs=useCosts(m),[range,setRange]=useState(30),[sel,setSel]=useState(null);
  const live=useMemo(()=>orders.filter(o=>o.createdAt>=Date.now()-range*864e5&&o.status!=='Cancelled'),[orders,range]);
  const rev=sum(live,o=>o.total),cnt=live.length,fresh=orders.filter(o=>o.status==='New'),pending=orders.filter(o=>['New','Confirmed','Packed'].includes(o.status)).length;
  const profit=m?sum(live,o=>sum(o.items,i=>(i.price-(costs[i.id]||0))*i.qty)):0,clients=new Set(live.map(o=>o.uid||o.customer?.phone)).size,alerts=products.filter(p=>p.stock<=p.reorder).sort((a,b)=>a.stock-b.stock);
@@ -17,13 +17,13 @@ export default function Overview({mode}){
  const top=useMemo(()=>{const c={};live.forEach(o=>o.items.forEach(i=>{const x=c[i.id]||(c[i.id]={id:i.id,name:i.name,units:0,rev:0});x.units+=i.qty;x.rev+=i.price*i.qty}));return Object.values(c).sort((a,b)=>b.rev-a.rev).slice(0,5)},[live]);
  const act=(o,s)=>db.setStatus(o.id,s).then(()=>toast(`${o.code} → ${s}`)).catch(e=>toast(e.message));
  const feed=[...fresh,...orders.filter(o=>o.status!=='New')].slice(0,6);
- return(<div className="p-4 md:p-8 space-y-6">
+ return(<div className="p-4 md:p-8 space-y-6">{sel&&orders.find(o=>o.id===sel)&&<OrderDialog o={orders.find(o=>o.id===sel)} onClose={()=>setSel(null)} onStatus={act}/>}
   <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg">{m?'Developer Console':'Welcome back, Shop Owner'}</h1><p className="text-body-md text-secondary">{m?'Catalog, stock and business analytics.':'Your orders and sales, live.'}</p></div>
    <div className="flex rounded-lg overflow-hidden border border-outline-variant">{[7,30,90].map(d=><button key={d} onClick={()=>setRange(d)} className={`px-4 py-2 text-label-lg ${range===d?'bg-primary text-on-primary':'bg-surface-container-lowest'}`}>{d} Days</button>)}</div></div>
   <div className={`card p-5 flex flex-wrap items-center gap-4 ${fresh.length?'border-primary bg-primary-fixed/40':''}`}>
    <span className="relative flex h-4 w-4">{fresh.length>0&&<span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60"/>}<span className="relative inline-flex rounded-full h-4 w-4 bg-primary"/></span>
    <div><div className="font-headline-md text-headline-md">{fresh.length} new order{fresh.length===1?'':'s'} awaiting confirmation</div><div className="text-body-sm text-secondary">New orders appear here live the moment a customer checks out.</div></div>
-   <Link to={m?'/manage/orders':'/client/orders'} className="btn-p ml-auto">Open orders</Link></div>
+   <Link to={m?'/manage/orders':'/admin/orders'} className="btn-p ml-auto">Open orders</Link></div>
   <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
    <Kpi t="Revenue" v={rs(rev)} sub={`Last ${range} days`} icon="payments"/><Kpi t="Orders" v={cnt} sub={`Avg ${(cnt/range).toFixed(1)}/day`} icon="shopping_bag"/>
    {m?<Kpi t="Net Profit" v={rs(profit)} sub={rev?`${(profit/rev*100).toFixed(1)}% margin`:'—'} icon="account_balance"/>:<Kpi t="Pending" v={pending} sub="New / Confirmed / Packed" icon="pending_actions"/>}
@@ -34,7 +34,7 @@ export default function Overview({mode}){
    <div className="card p-5"><h3 className="font-headline-sm text-headline-sm">Category Distribution</h3>{cats.length?<><div className="h-48"><ResponsiveContainer><PieChart><Pie data={cats} dataKey="value" innerRadius={50} outerRadius={80}>{cats.map((c,i)=><Cell key={c.name} fill={PIE[i%PIE.length]}/>)}</Pie><Tooltip formatter={v=>rs(v)}/></PieChart></ResponsiveContainer></div>
     <div className="space-y-1 text-body-sm">{cats.map((c,i)=><div key={c.name} className="flex justify-between"><span><span className="inline-block w-2.5 h-2.5 rounded-sm mr-2" style={{background:PIE[i%PIE.length]}}/>{c.name}</span><span>{rs(c.value)}</span></div>)}</div></>:<p className="text-secondary mt-6">No sales in this period.</p>}</div></div>
   <div className="grid lg:grid-cols-2 gap-6">
-   <div className="card p-5"><h3 className="font-headline-sm text-headline-sm mb-3">Live Orders Feed</h3><div className="space-y-3">{feed.map(o=><OrderCard key={o.id} o={o} onStatus={act}/>)}
+   <div className="card p-5"><h3 className="font-headline-sm text-headline-sm">Live Orders Feed</h3><p className="text-label-md text-secondary mb-3">Tap an order for the buyer’s full details.</p><div className="space-y-3">{feed.map(o=><OrderRow key={o.id} o={o} onOpen={setSel}/>)}
     {!orders.length&&<p className="text-secondary">No orders yet.</p>}</div></div>
    <div className="card p-5"><h3 className="font-headline-sm text-headline-sm mb-3">{m?'Supplier Replenishment':'Low Stock'} <span className="text-label-md bg-primary-fixed text-primary px-2 py-0.5 rounded ml-2">{alerts.length} SKUs</span></h3><div className="space-y-3">{alerts.slice(0,4).map(p=>
     <div key={p.id} className="bg-surface-container-low rounded-lg p-3"><div className="flex justify-between gap-2"><div className="font-title-md text-title-md line-clamp-1">{p.name}</div><span className="text-label-md bg-primary text-on-primary px-2 rounded h-fit">{p.stock<=0?'Out':`Only ${p.stock}`}</span></div>

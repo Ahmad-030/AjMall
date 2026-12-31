@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';import {NavLink,Outlet,useNavigate} from 'react-router-dom';
-import {useAuth} from '../lib/auth';import {db} from '../lib/db';import {I,beep,toast} from '../lib/ui';import {LOGO} from '../lib/defaults';
+import {useAuth} from '../lib/auth';import {db} from '../lib/db';import {I,beep,toast} from '../lib/ui';import {LOGO} from '../lib/defaults';import {FB} from '../lib/firebase';
 
 export default function Shell({panel}){
  const{user,logout}=useAuth(),nav=useNavigate(),dev=panel==='manage',prev=useRef(null),[fresh,setFresh]=useState(0),[mute,setMute]=useState(localStorage.getItem('aj_mute')==='1');
@@ -13,7 +13,8 @@ export default function Shell({panel}){
    {items}<NavLink to="/" className={cls}><I n="storefront"/>View Storefront</NavLink>
    <div className="mt-auto bg-surface-container rounded-lg p-3 text-label-md"><div className="font-semibold">{dev?'Admin 1 • Developer':'Admin 2 • Shop Owner'}</div><div className="text-secondary truncate">{user?.email}</div></div></aside>
   <div className="flex-1 min-w-0">
-   <header className="bg-surface-container-lowest border-b border-outline-variant/40 px-4 md:px-8 py-3 flex items-center gap-3"><span className="font-headline-sm text-headline-sm">OPERATIONS CONSOLE</span><span className="hidden sm:inline text-label-md bg-primary-fixed text-primary px-2 py-0.5 rounded">{dev?'MANAGE':'CLIENT'}</span>
+   <header className="bg-surface-container-lowest border-b border-outline-variant/40 px-4 md:px-8 py-3 flex items-center gap-3"><span className="font-headline-sm text-headline-sm">OPERATIONS CONSOLE</span><span className="hidden sm:inline text-label-md bg-primary-fixed text-primary px-2 py-0.5 rounded">{dev?'MANAGE':'OWNER'}</span><span className={`hidden sm:inline-flex items-center gap-1.5 text-label-md ${FB?'text-emerald-700':'text-amber-700'}`}><span className={`w-2 h-2 rounded-full ${FB?'bg-emerald-600 animate-pulse':'bg-amber-500'}`}/>{FB?'Live • synced with Firebase':'Demo mode • saved on this device only'}</span>
     <div className="ml-auto flex items-center gap-2"><button title="Order chime" onClick={()=>{const m=!mute;setMute(m);localStorage.setItem('aj_mute',m?'1':'0')}} className="btn-s !px-3 !py-2"><I n={mute?'volume_off':'volume_up'}/></button><button onClick={async()=>{await logout();nav(`/${panel}/login`)}} className="btn-o !py-2">Sign out</button></div></header>
+   {!FB&&<div className="bg-amber-100 text-amber-900 text-label-md px-4 py-2">Demo mode: Firebase is not connected, so products and orders are stored only in this browser. Add your Firebase keys (see README) to go live.</div>}
    <nav className="md:hidden flex gap-2 overflow-x-auto p-3 bg-surface-container-low">{items}</nav>
    <Outlet/></div></div>)}

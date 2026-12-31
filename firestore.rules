@@ -15,9 +15,9 @@ service cloud.firestore {
   }
   match /productPrivate/{id}{allow read,write:if isDev();}   // cost prices: Admin 1 only
   match /orders/{id}{
-   allow create:if authed()&&request.resource.data.uid==request.auth.uid&&request.resource.data.status=='New';
+   allow create:if authed()&&request.resource.data.uid==request.auth.uid&&request.resource.data.status=='New'&&request.resource.data.paid==false;
    allow read:if isAdmin()||(authed()&&resource.data.uid==request.auth.uid);
-   allow update:if isAdmin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt']);
+   allow update:if isAdmin()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','paid','updatedAt']);
    allow delete:if isDev();
   }
   match /stockLogs/{id}{allow read,create:if isDev();}

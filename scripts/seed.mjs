@@ -1,7 +1,7 @@
-// One-time setup: creates the two default admin logins + role docs, and loads the starter catalogue.
+// One-time setup: creates the two default admin logins + role docs, and loads the starter products.
+// Use `npm run seed -- --no-products` for admins only.
 // Needs serviceAccountKey.json in the project root (Firebase Console > Project settings > Service accounts > Generate new private key).
-import admin from 'firebase-admin';import {readFileSync} from 'fs';
-import {ADMINS} from '../src/lib/defaults.js';import {SEED_PRODUCTS} from '../src/lib/seed.js';
+import admin from 'firebase-admin';import {readFileSync} from 'fs';import {ADMINS} from '../src/lib/defaults.js';import {SEED_PRODUCTS} from '../src/lib/seed.js';
 admin.initializeApp({credential:admin.credential.cert(JSON.parse(readFileSync(new URL('../serviceAccountKey.json',import.meta.url))))});
 const a=admin.auth(),d=admin.firestore();
 for(const x of ADMINS){

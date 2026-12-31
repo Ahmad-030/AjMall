@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';import {Link,Outlet,useLocation,useNavigate} from 'react-router-dom';
 import {useAuth} from '../lib/auth';import {useCart} from '../lib/cart';import {useProducts} from '../lib/hooks';
-import {I,rs} from '../lib/ui';import {cld} from '../lib/cloudinary';import {LOGO,WHATSAPP} from '../lib/defaults';import {pct} from './Home';import {slugOf} from '../lib/catalog';
+import {I,rs} from '../lib/ui';import {cld} from '../lib/cloudinary';import {LOGO} from '../lib/defaults';import {SHOP,waLink} from '../lib/shop';import {pct} from './Home';import {slugOf} from '../lib/catalog';
 
 const MENU={
  crockery:{t:'Crockery',links:[['Fine Crockery & Dinner Sets','fine-crockery','restaurant','Bone china, tea sets, cutlery & crystal glassware'],['Cookware & Serveware','cookware','soup_kitchen','Pots, hotpots and wedding serveware']]},
@@ -34,7 +34,7 @@ function Account(){
  if(!user)return <><Link to="/login" aria-label="Sign in" className={iconBtn+' sm:hidden'}><I n="person"/></Link><Link to="/login" className="hidden sm:inline-flex btn-s !rounded-full !py-2 !px-4"><I n="person"/>Sign in</Link></>;
  return(<div ref={r} className="relative"><button onClick={()=>setO(!o)} className="w-10 h-10 rounded-full bg-primary text-on-primary font-bold" aria-label="Account">{(user.name||'U')[0].toUpperCase()}</button>
   {o&&<div className="absolute right-0 top-full mt-2 w-60 card shadow-xl p-2 z-50"><div className="px-3 py-2 border-b border-outline-variant/30"><div className="font-semibold truncate">{user.name}</div><div className="text-label-md text-secondary truncate">{user.email}</div></div>
-   {role&&<Link onClick={()=>setO(false)} to={role==='developer'?'/manage':'/client'} className="flex items-center gap-2 px-3 py-2 mt-1 rounded-lg hover:bg-surface-container-low text-body-sm"><I n="dashboard"/>Admin panel</Link>}
+   {role&&<Link onClick={()=>setO(false)} to={role==='developer'?'/manage':'/admin'} className="flex items-center gap-2 px-3 py-2 mt-1 rounded-lg hover:bg-surface-container-low text-body-sm"><I n="dashboard"/>Admin panel</Link>}
    <button onClick={()=>{setO(false);logout()}} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-surface-container-low text-body-sm text-primary"><I n="logout"/>Sign out</button></div>}</div>)}
 
 function CartDrawer({open,onClose}){
@@ -57,7 +57,7 @@ function MobileMenu({open,onClose}){
    <div className="p-3"><Link to="/" className={row}><I n="home" c="text-primary"/>Home</Link><Link to="/products" className={row}><I n="grid_view" c="text-primary"/>All Products</Link><Link to="/#deals" className={row}><I n="bolt" c="text-primary"/>Flash Deals</Link>
     {Object.values(MENU).map(m=><div key={m.t} className="mt-2"><div className="px-3 text-label-md text-secondary tracking-widest uppercase">{m.t}</div>{m.links.map(([t,c,ic])=><Link key={c} to={catUrl(c)} className={row}><I n={ic} c="text-primary"/>{t}</Link>)}</div>)}
     <div className="border-t border-outline-variant/30 mt-3 pt-3">{user?<button onClick={()=>{onClose();logout()}} className={row+' w-full text-primary'}><I n="logout"/>Sign out</button>:<Link to="/login" className={row}><I n="person" c="text-primary"/>Sign in</Link>}
-     <a href={`https://wa.me/${WHATSAPP}`} className={row}><I n="chat" c="text-emerald-600"/>WhatsApp Concierge</a></div></div></aside></div>)}
+     {SHOP.whatsapp&&<a href={waLink()} className={row}><I n="chat" c="text-emerald-600"/>WhatsApp us</a>}</div></div></aside></div>)}
 
 export default function Layout(){
  const items=useCart(s=>s.items),products=useProducts(),loc=useLocation(),[sc,setSc]=useState(false),[mega,setMega]=useState(''),[cart,setCart]=useState(false),[mob,setMob]=useState(false);
@@ -68,8 +68,8 @@ export default function Layout(){
  const m=MENU[mega],feat=m&&products.filter(p=>m.links.some(l=>l[1]===slugOf(p.category))&&p.stock>0).sort((a,b)=>pct(b)-pct(a))[0];
  return(<div>
   <div className="bg-inverse-surface text-inverse-on-surface text-label-md"><div className="max-w-[1440px] mx-auto px-4 lg:px-10 h-9 flex items-center justify-between gap-4">
-   <span className="truncate"><I n="local_shipping" c="!text-[16px] mr-1.5 text-primary-fixed-dim"/>Free delivery in Jaranwala above Rs. 5,000 · Cash on Delivery</span>
-   <div className="hidden md:flex items-center gap-5"><a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer" className="hover:text-white"><I n="chat" c="!text-[16px] mr-1"/>WhatsApp +{WHATSAPP.replace(/(\d{2})(\d{3})(\d+)/,'$1 $2 $3')}</a><Link to="/client/login" className="hover:text-white">Executive Portal</Link></div></div></div>
+   <span className="truncate"><I n="local_shipping" c="!text-[16px] mr-1.5 text-primary-fixed-dim"/>{SHOP.banner}</span>
+   <div className="hidden md:flex items-center gap-5">{SHOP.whatsapp&&<a href={waLink()} target="_blank" rel="noreferrer" className="hover:text-white"><I n="chat" c="!text-[16px] mr-1"/>WhatsApp +{SHOP.whatsapp}</a>}<Link to="/admin/login" className="hover:text-white">Executive Portal</Link></div></div></div>
   <header onMouseLeave={()=>setMega('')} className={`sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-outline-variant/30 transition-shadow ${sc?'shadow-md':''}`}>
    <div className="max-w-[1440px] mx-auto px-4 lg:px-10">
     <div className={`flex items-center gap-2 sm:gap-4 transition-all ${sc?'h-14':'h-14 md:h-[68px]'}`}>
@@ -84,7 +84,7 @@ export default function Layout(){
     <div onMouseEnter={()=>setMega('')}><Link to="/" className={nl('')}>Home</Link></div><div onMouseEnter={()=>setMega('')}><Link to="/products" className={nl('')}><I n="grid_view" c="!text-[18px]"/>All Products</Link></div>
     {Object.entries(MENU).map(([k,v])=><div key={k} onMouseEnter={()=>setMega(k)}><Link to={catUrl(k)} className={nl(k)}>{v.t}<I n="expand_more" c="!text-[18px]"/></Link></div>)}
     <div onMouseEnter={()=>setMega('')}><Link to="/#deals" className={nl('')+' !text-primary font-semibold'}><I n="bolt" c="!text-[18px]"/>Flash Deals</Link></div>
-    <div className="ml-auto text-label-md text-secondary"><I n="schedule" c="!text-[16px] mr-1"/>Open daily 10:30 AM – 11 PM</div></div></nav>
+    <div className="ml-auto text-label-md text-secondary">{SHOP.hours&&<><I n="schedule" c="!text-[16px] mr-1"/>Open daily {SHOP.hours}</>}</div></div></nav>
    {m&&<div className="hidden lg:block absolute left-0 right-0 top-full bg-white shadow-xl border-t border-outline-variant/30"><div className="max-w-[1440px] mx-auto px-10 py-6 grid grid-cols-[1fr_320px] gap-10">
     <div><div className="text-label-md text-primary tracking-widest mb-3">{m.t.toUpperCase()}</div><div className="grid grid-cols-2 gap-3">{m.links.map(([t,c,ic,d])=><Link key={c} to={catUrl(c)} className="flex gap-3 p-3 rounded-xl hover:bg-surface-container-low"><span className="w-10 h-10 shrink-0 rounded-lg bg-primary-fixed text-primary flex items-center justify-center"><I n={ic}/></span><span><span className="block font-title-md text-title-md">{t}</span><span className="block text-body-sm text-secondary">{d}</span></span></Link>)}</div>
      <div className="flex flex-wrap items-center gap-3 mt-5"><Link to={catUrl(mega)} className="btn-o !rounded-full">View all {m.t}</Link><Link to="/products" className="btn-p !rounded-full"><I n="grid_view"/>All Products</Link></div></div>
@@ -94,7 +94,7 @@ export default function Layout(){
   <Outlet/>
   <footer className="bg-inverse-surface text-inverse-on-surface mt-16"><div className="max-w-[1440px] mx-auto px-4 lg:px-12 py-12 grid md:grid-cols-3 gap-8">
    <div><div className="flex items-center gap-3"><img src={LOGO} alt="" className="h-14 w-14 rounded-full"/><div className="font-headline-sm text-headline-sm uppercase">Al Jannat</div></div>
-    <p className="mt-3 text-body-sm opacity-80">AJ Jaranwala • Curated crockery, heirloom bone china and genuine home electronics. The Name of Trust.</p></div>
+    <p className="mt-3 text-body-sm opacity-80">Crockery and home electronics from Jaranwala. The Name of Trust.</p></div>
    <div className="text-body-sm opacity-90 space-y-1"><div className="font-title-md text-title-md mb-2">Shop</div><Link className="block" to="/category/crockery">Imperial Crockery</Link><Link className="block" to="/category/electronics">Smart Electronics</Link><Link className="block" to="/category/appliances">Home Appliances</Link></div>
-   <div className="text-body-sm opacity-90 space-y-1"><div className="font-title-md text-title-md mb-2">Grand Showroom</div><div>Main Market Boulevard, Jaranwala, Punjab, Pakistan</div><div>Open seven days • 10:30 AM – 11:00 PM</div></div></div>
+   <div className="text-body-sm opacity-90 space-y-1"><div className="font-title-md text-title-md mb-2">Visit Us</div><div>{SHOP.address}</div>{SHOP.phone&&<div>Phone: {SHOP.phone}</div>}{SHOP.hours&&<div>Open daily • {SHOP.hours}</div>}{SHOP.email&&<div>{SHOP.email}</div>}</div></div>
    <div className="text-center text-label-md opacity-60 pb-6">© Al Jannat Shopping Mall. ‘The Name of Trust’. All rights reserved.</div></footer></div>)}

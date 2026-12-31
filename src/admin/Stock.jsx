@@ -6,7 +6,7 @@ const COL={ok:['bg-emerald-600','text-emerald-700','Healthy'],low:['bg-amber-500
 const F=({l,children,c=''})=><label className={`block ${c}`}><span className="text-label-md text-secondary">{l}</span>{children}</label>;
 
 function Form({p,cost,onClose}){
- const[f,setF]=useState({name:'',sub:'',category:CATS[0],sku:'',price:'',oldPrice:'',stock:'',reorder:5,desc:'',images:[],rating:4.8,...p,cost:cost??p.cost??''}),[busy,setBusy]=useState(false);
+ const[f,setF]=useState({name:'',sub:'',category:CATS[0],sku:'',price:'',oldPrice:'',stock:'',reorder:5,desc:'',images:[],...p,cost:cost??p.cost??''}),[busy,setBusy]=useState(false);
  const s=k=>e=>setF({...f,[k]:e.target.value});
  const up=async e=>{setBusy(true);try{const u=await Promise.all([...e.target.files].map(uploadImage));setF(x=>({...x,images:[...x.images,...u]}))}catch(x){toast(x.message)}setBusy(false)};
  const save=async()=>{if(!f.name||!f.price)return toast('Name and price are required');setBusy(true);
@@ -43,7 +43,7 @@ export default function Stock({mode}){
     <td><div className="flex justify-between text-label-md"><span className={`font-semibold ${c[1]}`}>{p.stock} units</span><span className={c[1]}>{c[2]}</span></div><div className="h-1.5 bg-surface-container-highest rounded mt-1"><div className={`h-full rounded ${c[0]}`} style={{width:Math.min(100,p.stock/Math.max(1,p.reorder*3)*100)+'%'}}/></div></td>
     <td>{p.reorder}</td>{m&&<td>{rs(costs[p.id])}</td>}<td className="font-semibold">{rs(p.price)}</td>
     {m&&<td className="whitespace-nowrap"><button className="btn-s !px-2 !py-1" title="Adjust stock" onClick={()=>{setAdj(p);setN(1);setDir(1)}}><I n="swap_vert"/></button> <button className="btn-s !px-2 !py-1" title="Edit" onClick={()=>setEdit(p)}><I n="edit"/></button> <button className="btn-s !px-2 !py-1" title="Delete" onClick={()=>del(p)}><I n="delete"/></button></td>}</tr>)})}</tbody></table>
-   {!rows.length&&<p className="p-8 text-center text-secondary">No products found.</p>}
+   {!rows.length&&<p className="p-8 text-center text-secondary">{products.length?'No products found.':'No products yet — click “Add product” to create your first one.'}</p>}
    <div className="flex justify-between items-center p-3 text-label-md text-secondary"><span>Showing {rows.length} of {list.length}</span><div className="flex gap-2"><button disabled={pg===0} onClick={()=>setPg(pg-1)} className="btn-s !py-1 disabled:opacity-40">Previous</button><button disabled={pg+1>=pages} onClick={()=>setPg(pg+1)} className="btn-s !py-1 disabled:opacity-40">Next</button></div></div></div>}
   {adj&&<Modal title={`Adjust stock — ${adj.name}`} onClose={()=>setAdj(null)}><div className="space-y-3"><div className="text-body-sm text-secondary">Current stock: {adj.stock}</div>
    <div className="flex gap-2"><select className="inp !w-32" value={dir} onChange={e=>setDir(+e.target.value)}><option value={1}>Add (+)</option><option value={-1}>Remove (−)</option></select><input className="inp" type="number" min="1" value={n} onChange={e=>setN(e.target.value)}/></div>
